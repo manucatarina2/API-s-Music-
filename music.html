@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="pt-BR" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Music Player</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+        body { box-sizing: border-box; }
+        .progress-bar { background: linear-gradient(90deg, #ec4899 0%, #be185d 100%); }
+        .vinyl-spin { animation: spin 3s linear infinite; }
+        .vinyl-paused { animation-play-state: paused; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .wave { animation: wave 1.5s ease-in-out infinite; }
+        .wave:nth-child(2) { animation-delay: 0.1s; }
+        .wave:nth-child(3) { animation-delay: 0.2s; }
+        .wave:nth-child(4) { animation-delay: 0.3s; }
+        .wave:nth-child(5) { animation-delay: 0.4s; }
+        @keyframes wave { 0%, 100% { height: 20px; } 50% { height: 40px; } }
+    </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full transition-colors duration-300">
+  <main class="min-h-full flex flex-col">
+   <header class="p-6 space-y-4">
+    <div class="flex justify-between items-center">
+     <h1 id="app-title" class="text-2xl font-bold flex items-center space-x-2">
+      <svg class="w-8 h-8" fill="currentColor" viewbox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" /></svg>
+      <span>Music Player</span>
+     </h1>
+     <button id="theme-toggle" class="p-3 rounded-full transition-colors duration-300 hover:scale-110 transform">
+      <svg id="theme-icon" class="w-6 h-6" fill="currentColor" viewbox="0 0 24 24">
+       <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+      </svg>
+     </button>
+    </div>
+    <div class="relative max-w-md mx-auto">
+     <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+      <svg class="w-5 h-5 opacity-50" fill="currentColor" viewbox="0 0 24 24">
+       <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+      </svg>
+     </div>
+     <input id="search-input" type="text" placeholder="Pesquisar música ou artista..." class="w-full pl-10 pr-4 py-3 rounded-full border-2 border-pink-200 focus:border-pink-500 focus:outline-none transition-colors duration-300 bg-white/80 backdrop-blur-sm">
+    </div>
+   </header>
+   <div class="flex-1 flex flex-col items-center justify-center p-6 space-y-8">
+   
+    <div class="relative">
+     <div id="vinyl" class="w-48 h-48 rounded-full border-8 vinyl-spin vinyl-paused relative overflow-hidden shadow-2xl">
+      <div class="absolute inset-4 rounded-full border-2 opacity-30"></div>
+      <div class="absolute inset-8 rounded-full border-2 opacity-20"></div>
+      <div class="absolute inset-12 rounded-full border-2 opacity-10"></div>
+      <div class="absolute inset-16 rounded-full flex items-center justify-center text-xs font-bold">
+       <svg class="w-6 h-6" fill="currentColor" viewbox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" /></svg>
+      </div>
+     </div>
+     <button id="play-btn" class="absolute inset-0 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity duration-300 rounded-full">
+      <svg id="play-icon" class="w-12 h-12" fill="currentColor" viewbox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
+     </button>
+    </div>
+
+    <div class="text-center space-y-2">
+     <h2 id="song-title" class="text-3xl font-bold">Sua Música Favorita</h2>
+     <p id="artist-name" class="text-xl opacity-75">Artista Incrível</p>
+    </div>
+  
+    <div class="w-full max-w-md space-y-2">
+     <div class="w-full h-2 rounded-full overflow-hidden">
+      <div id="progress" class="progress-bar h-full rounded-full transition-all duration-300" style="width: 35%"></div>
+     </div>
+     <div class="flex justify-between text-sm opacity-75"><span id="current-time">1:23</span> <span id="total-time">3:45</span></div>
+    </div>
+ 
+    <div class="flex items-center space-x-6">
+     <button id="prev-btn" class="p-3 rounded-full transition-all duration-300 hover:scale-110 transform">
+      <svg class="w-8 h-8" fill="currentColor" viewbox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" /></svg>
+     </button>
+     <button id="main-play-btn" class="p-4 rounded-full transition-all duration-300 hover:scale-110 transform shadow-lg bg-pink-500 text-white">
+      <svg id="main-play-icon" class="w-10 h-10" fill="currentColor" viewbox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
+     </button>
+     <button id="next-btn" class="p-3 rounded-full transition-all duration-300 hover:scale-110 transform">
+      <svg class="w-8 h-8" fill="currentColor" viewbox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" /></svg>
+     </button>
+    </div>
+   
+    <div class="flex items-center space-x-4">
+     <svg class="w-6 h-6" fill="currentColor" viewbox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" /></svg>
+     <div class="flex items-end space-x-1 h-12">
+      <div class="wave w-1 bg-gradient-to-t from-pink-500 to-pink-300 rounded-t"></div>
+      <div class="wave w-1 bg-gradient-to-t from-pink-500 to-pink-300 rounded-t"></div>
+      <div class="wave w-1 bg-gradient-to-t from-pink-500 to-pink-300 rounded-t"></div>
+      <div class="wave w-1 bg-gradient-to-t from-pink-500 to-pink-300 rounded-t"></div>
+      <div class="wave w-1 bg-gradient-to-t from-pink-500 to-pink-300 rounded-t"></div>
+     </div>
+    </div>
+   </div>
+   
+   <div class="p-6">
+    <h3 class="text-xl font-bold mb-4 text-center flex items-center justify-center space-x-2">
+     <svg class="w-6 h-6" fill="currentColor" viewbox="0 0 24 24"><path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z" /></svg>
+     <span>Playlist / iTunes</span>
+    </h3>
+      </div>
+     </div>
+    </div>
+    <div id="itunes-results" class="space-y-3 max-w-md mx-auto mt-4"></div>
+   </div>
+  </main>
+  <script>
+        // ===================== Estado =====================
+        let isPlaying = false;
+        let isDarkMode = false;
+        let currentAudio = null;
+        let currentTrack = null;
+        let currentProgress = 35;
+
+        const body = document.body;
+        const vinyl = document.getElementById('vinyl');
+        const playBtn = document.getElementById('play-btn');
+        const mainPlayBtn = document.getElementById('main-play-btn');
+        const themeToggle = document.getElementById('theme-toggle');
+        const progress = document.getElementById('progress');
+        const playlistItems = document.querySelectorAll('[id^="playlist-item-"]');
+        const itunesResults = document.getElementById('itunes-results');
+
+        // ===================== Tema =====================
+        function updateTheme() {
+            const themeIcon = document.getElementById('theme-icon');
+            const searchInput = document.getElementById('search-input');
+            if (isDarkMode) {
+                body.className = 'h-full bg-gray-900 text-pink-100 transition-colors duration-300';
+                themeIcon.innerHTML = '<path d="M12 17.5c-3.04 0-5.5-2.46-5.5-5.5s2.46-5.5 5.5-5.5 5.5 2.46 5.5 5.5-2.46 5.5-5.5 5.5zM12 9c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3zm0-7l-1.79 1.79L12 5.41l1.79-1.62L12 2zm0 20l-1.79-1.79L12 18.59l1.79 1.62L12 22zm10-10l-1.79-1.79L18.59 12l1.62 1.79L22 12zM2 12l1.79 1.79L5.41 12 3.79 10.21 2 12z"/>';
+                searchInput.className = 'w-full pl-10 pr-4 py-3 rounded-full border-2 border-gray-600 focus:border-pink-500 focus:outline-none transition-colors duration-300 bg-gray-800/80 backdrop-blur-sm text-pink-100';
+                vinyl.style.background = 'linear-gradient(45deg, #1f2937, #374151)';
+                vinyl.style.borderColor = '#ec4899';
+            } else {
+                body.className = 'h-full bg-pink-50 text-gray-900 transition-colors duration-300';
+                themeIcon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+                searchInput.className = 'w-full pl-10 pr-4 py-3 rounded-full border-2 border-pink-200 focus:border-pink-500 focus:outline-none transition-colors duration-300 bg-white/80 backdrop-blur-sm';
+                vinyl.style.background = 'linear-gradient(45deg, #fce7f3, #f3e8ff)';
+                vinyl.style.borderColor = '#be185d';
+            }
+        }
+
+        themeToggle.addEventListener('click', () => { isDarkMode = !isDarkMode; updateTheme(); });
+        updateTheme();
+
+        // ===================== Play/Pause =====================
+        function togglePlay() {
+            if (!currentAudio) return;
+            isPlaying = !isPlaying;
+            const playIcon = document.getElementById('play-icon');
+            const mainPlayIcon = document.getElementById('main-play-icon');
+
+            if (isPlaying) {
+                vinyl.classList.remove('vinyl-paused');
+                currentAudio.play();
+                playIcon.innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+                mainPlayIcon.innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+                currentAudio.ontimeupdate = () => {
+                    const percent = (currentAudio.currentTime / currentAudio.duration) * 100;
+                    progress.style.width = percent + '%';
+                    document.getElementById('current-time').textContent = formatTime(currentAudio.currentTime);
+                    document.getElementById('total-time').textContent = formatTime(currentAudio.duration);
+                };
+            } else {
+                vinyl.classList.add('vinyl-paused');
+                currentAudio.pause();
+                playIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+                mainPlayIcon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+            }
+        }
+
+        playBtn.addEventListener('click', togglePlay);
+        mainPlayBtn.addEventListener('click', togglePlay);
+
+        function formatTime(seconds) {
+            if (!seconds) return '0:00';
+            const min = Math.floor(seconds / 60);
+            const sec = Math.floor(seconds % 60);
+            return `${min}:${sec.toString().padStart(2,'0')}`;
+        }
+
+        // ===================== Playlist =====================
+        playlistItems.forEach((item,index)=>{
+            item.addEventListener('click',()=>{
+                const songName = item.querySelector('[id^="playlist-song-"]').textContent;
+                document.getElementById('song-title').textContent = songName;
+                document.getElementById('artist-name').textContent = 'Artista Incrível';
+                if(currentAudio) { currentAudio.pause(); }
+                currentAudio = new Audio('https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3');
+                currentAudio.currentTime = 0;
+                togglePlay();
+            });
+        });
+
+        // ===================== Busca iTunes =====================
+        const searchInput = document.getElementById('search-input');
+        searchInput.addEventListener('input', async (e)=>{
+            const term = e.target.value.trim();
+            if(term.length<2){ itunesResults.innerHTML=''; return; }
+            const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&limit=5&media=music`);
+            const data = await res.json();
+            itunesResults.innerHTML='';
+            data.results.forEach((track)=>{
+                const div = document.createElement('div');
+                div.className='flex items-center space-x-3 p-3 rounded-lg transition-colors duration-300 cursor-pointer hover:bg-pink-100';
+                div.innerHTML=`<img src="${track.artworkUrl60}" class="w-12 h-12 rounded-full"><div class="flex-1"><p class="font-medium">${track.trackName}</p><p class="text-sm opacity-75">${track.artistName}</p></div>`;
+                div.addEventListener('click',()=>{
+                    document.getElementById('song-title').textContent = track.trackName;
+                    document.getElementById('artist-name').textContent = track.artistName;
+                    if(currentAudio) currentAudio.pause();
+                    currentAudio = new Audio(track.previewUrl);
+                    currentAudio.currentTime = 0;
+                    togglePlay();
+                });
+                itunesResults.appendChild(div);
+            });
+        });
+  </script>
+</body>
+</html>
